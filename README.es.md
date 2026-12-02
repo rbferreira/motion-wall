@@ -40,12 +40,27 @@ suavemente cuando desbloqueas y se queda como fondo del escritorio.
 
 ## 🚀 Instalación
 
-Requiere **macOS 15.4 o posterior** (se recomienda Apple Silicon), las
-[Command Line Tools](https://developer.apple.com/xcode/resources/) y [Homebrew](https://brew.sh).
+Requiere **macOS 15.4 o posterior** con **Apple Silicon**, y [Homebrew](https://brew.sh) con
+`ffmpeg` y `yt-dlp` (la app los usa para leer, convertir y descargar los vídeos):
 
 ```sh
 brew install ffmpeg yt-dlp
-xcode-select --install          # si aún no tienes las Command Line Tools
+```
+
+### Descargar
+
+1. Descarga **`MotionWall-<versión>.dmg`** de la [última versión](https://github.com/rbferreira/motion-wall/releases/latest).
+2. Ábrelo y arrastra **Motion Wall** a **Aplicaciones**.
+3. La primera vez, macOS bloquea la app porque no está notarizada por Apple. Abre
+   **Ajustes del Sistema › Privacidad y seguridad**, baja hasta el final y haz clic en **Abrir igualmente**
+   (o ejecuta `xattr -dr com.apple.quarantine "/Applications/Motion Wall.app"`).
+
+### Compilar desde el código
+
+También necesitas las [Command Line Tools](https://developer.apple.com/xcode/resources/):
+
+```sh
+xcode-select --install          # si aún no las tienes
 
 git clone https://github.com/rbferreira/motion-wall.git
 cd motion-wall
@@ -107,7 +122,6 @@ todos los textos del código estén traducidos y que los especificadores de form
 
 ## ⚠️ Limitaciones
 
-- **La conversión es lenta**: unos 5 minutos para 15 segundos de vídeo, por la interpolación en 4K a 240 fps.
 - **Al desbloquear, el vídeo se detiene donde terminó el frenado**, igual que los vídeos de Apple. El fotograma elegido vuelve cuando el fondo se recarga (al reiniciar, por ejemplo).
 - **Solo se puede sustituir un aerial ya descargado** en Ajustes del Sistema › Fondo de pantalla, y tiene que estar seleccionado allí.
 - **Las actualizaciones de macOS** pueden volver a descargar el vídeo original. Si pasa, basta con aplicarlo de nuevo.

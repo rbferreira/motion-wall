@@ -40,12 +40,27 @@ smoothly when you unlock, and becomes your desktop wallpaper.
 
 ## 🚀 Install
 
-Requires **macOS 15.4 or later** (Apple Silicon recommended), the
-[Command Line Tools](https://developer.apple.com/xcode/resources/) and [Homebrew](https://brew.sh).
+Requires **macOS 15.4 or later** on **Apple Silicon**, plus [Homebrew](https://brew.sh) with
+`ffmpeg` and `yt-dlp` (the app uses them to read, convert and download videos):
 
 ```sh
 brew install ffmpeg yt-dlp
-xcode-select --install          # if you don't have the Command Line Tools yet
+```
+
+### Download
+
+1. Download **`MotionWall-<version>.dmg`** from the [latest release](https://github.com/rbferreira/motion-wall/releases/latest).
+2. Open it and drag **Motion Wall** to **Applications**.
+3. The first time, macOS blocks the app because it isn't notarized by Apple. Open
+   **System Settings › Privacy & Security**, scroll down and click **Open Anyway**
+   (or run `xattr -dr com.apple.quarantine "/Applications/Motion Wall.app"`).
+
+### Build from source
+
+You'll also need the [Command Line Tools](https://developer.apple.com/xcode/resources/):
+
+```sh
+xcode-select --install          # if you don't have them yet
 
 git clone https://github.com/rbferreira/motion-wall.git
 cd motion-wall
@@ -125,6 +140,7 @@ Resources/
 └── Localization/             en, es, pt-BR
 scripts/
 ├── build-app.sh              builds the .app
+├── release.sh                builds the release .dmg (version in VERSION)
 ├── make-icon.sh              generates the icon (drawn in SwiftUI)
 ├── snapshot.sh               renders the window to a PNG, in any language
 ├── check-localization.py     checks the translations
@@ -133,7 +149,6 @@ scripts/
 
 ## ⚠️ Limitations
 
-- **Conversion is slow**: about 5 minutes for 15 seconds of video, because of the 4K 240 fps interpolation.
 - **On unlock the video stops wherever the slow-down ends**, just like Apple's own videos. The chosen frame comes back when the wallpaper reloads (after a restart, for example).
 - **Only an aerial that's already downloaded** in System Settings › Wallpaper can be replaced, and it has to be selected there.
 - **macOS updates** may download the original video again. If that happens, just apply it again.

@@ -40,12 +40,27 @@ suavemente quando você desbloqueia e vira o papel de parede do desktop.
 
 ## 🚀 Instalação
 
-Precisa de **macOS 15.4 ou mais novo** (Apple Silicon recomendado), das
-[Command Line Tools](https://developer.apple.com/xcode/resources/) e do [Homebrew](https://brew.sh).
+Precisa de **macOS 15.4 ou mais novo** em **Apple Silicon**, e do [Homebrew](https://brew.sh) com
+`ffmpeg` e `yt-dlp` (o app usa os dois pra ler, converter e baixar os vídeos):
 
 ```sh
 brew install ffmpeg yt-dlp
-xcode-select --install          # se ainda não tiver as Command Line Tools
+```
+
+### Baixar pronto
+
+1. Baixe o **`MotionWall-<versão>.dmg`** da [versão mais recente](https://github.com/rbferreira/motion-wall/releases/latest).
+2. Abra e arraste o **Motion Wall** pra pasta **Aplicativos**.
+3. Na primeira vez, o macOS bloqueia o app porque ele não é notarizado pela Apple. Abra
+   **Ajustes do Sistema › Privacidade e Segurança**, role até o fim e clique em **Abrir Mesmo Assim**
+   (ou rode `xattr -dr com.apple.quarantine "/Applications/Motion Wall.app"`).
+
+### Compilar do código
+
+Precisa também das [Command Line Tools](https://developer.apple.com/xcode/resources/):
+
+```sh
+xcode-select --install          # se ainda não tiver
 
 git clone https://github.com/rbferreira/motion-wall.git
 cd motion-wall
@@ -107,7 +122,6 @@ textos do código estão traduzidos e se os marcadores de formato batem.
 
 ## ⚠️ Limitações
 
-- **A conversão é demorada**: cerca de 5 minutos pra 15 segundos de vídeo, por causa da interpolação em 4K a 240 fps.
 - **Ao desbloquear, o vídeo para onde a desaceleração terminou**, como acontece com os vídeos da Apple. O quadro escolhido volta quando o papel de parede recarrega (ao reiniciar, por exemplo).
 - **Só dá pra substituir um aerial que já foi baixado** em Ajustes do Sistema › Papel de Parede, e ele precisa estar selecionado lá.
 - **Atualizações do macOS** podem baixar o vídeo original de novo. Se isso acontecer, é só aplicar outra vez.
