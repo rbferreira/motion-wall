@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Gera Resources/AppIcon.icns a partir de scripts/icon/main.swift
+# Generates Resources/AppIcon.icns from scripts/icon/main.swift
 set -euo pipefail
 cd "${0:A:h}/.."
 tmp=$(mktemp -d)

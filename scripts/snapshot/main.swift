@@ -1,8 +1,9 @@
 import AppKit
 import SwiftUI
 
-// Renderiza a janela do app num PNG, sem precisar de permissão de gravação de tela. Ver scripts/snapshot.sh.
-// uso: snap <saida.png> [video] [largura] [altura] [dark|light] [espera]
+// Renders the app window to a PNG without needing screen-recording permission.
+// Run it through scripts/snapshot.sh, which puts the translations next to the binary.
+// usage: Snapshot <out.png> [video|-] [width] [height] [dark|light] [wait_s]
 let args = CommandLine.arguments
 let out = URL(fileURLWithPath: args[1])
 let video = args.count > 2 && args[2] != "-" ? URL(fileURLWithPath: args[2]) : nil
@@ -13,7 +14,7 @@ let wait = args.count > 6 ? Double(args[6])! : 6
 
 let app = NSApplication.shared
 app.setActivationPolicy(.prohibited)
-// fora do .app não tem ícone; usa o do repo (o script roda a partir da raiz do projeto)
+// Outside an .app there's no icon; use the repo's (the script runs from the project root).
 if let icon = NSImage(contentsOfFile: "Resources/AppIcon.icns") { app.applicationIconImage = icon }
 app.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
 
@@ -27,17 +28,22 @@ MainActor.assumeIsolated {
     window.titlebarAppearsTransparent = true
     window.titleVisibility = .hidden
     window.contentView = host
-    window.orderFrontRegardless()   // fora da área visível
+    window.orderFrontRegardless()   // off-screen
     DispatchQueue.main.asyncAfter(deadline: .now() + wait) {
         host.layoutSubtreeIfNeeded()
-        // captura a própria janela (não precisa de permissão de gravação de tela)
+        // capture our own window (no screen-recording permission needed for that)
         typealias Fn = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
         let h = dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", RTLD_NOW)
         let fn = unsafeBitCast(dlsym(h, "CGWindowListCreateImage")!, to: Fn.self)
         // kCGWindowListOptionIncludingWindow = 8, kCGWindowImageBoundsIgnoreFraming = 1, BestResolution = 8
-        guard let img = fn(.null, 8, UInt32(window.windowNumber), 1 | 8)?.takeRetainedValue() else {
-            print("falhou captura"); exit(1)
+        // the window server occasionally isn't ready yet; retry a few times
+        var captured: CGImage?
+        for _ in 0..<10 {
+            captured = fn(.null, 8, UInt32(window.windowNumber), 1 | 8)?.takeRetainedValue()
+            if captured != nil { break }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         }
+        guard let img = captured else { print("capture failed"); exit(1) }
         let rep = NSBitmapImageRep(cgImage: img)
         try! rep.representation(using: .png, properties: [:])!.write(to: out)
         print("ok", out.path)

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Um papel de parede "Aerial" da Apple que já foi baixado pro Mac.
+/// An Apple "Aerial" wallpaper that has already been downloaded to this Mac.
 struct Aerial: Identifiable, Hashable {
     let id: String
     let name: String
@@ -9,7 +9,7 @@ struct Aerial: Identifiable, Hashable {
     let isReplaced: Bool
 }
 
-/// Lê e troca os vídeos dos aerials em ~/Library/Application Support/com.apple.wallpaper.
+/// Reads and swaps the aerial videos in ~/Library/Application Support/com.apple.wallpaper.
 enum AerialStore {
     static let home = FileManager.default.homeDirectoryForCurrentUser
     static let base = home.appendingPathComponent("Library/Application Support/com.apple.wallpaper/aerials")
@@ -18,7 +18,7 @@ enum AerialStore {
     static let manifest = base.appendingPathComponent("manifest/entries.json")
     static let backup = home.appendingPathComponent("Library/Application Support/MotionWall/backup")
 
-    /// Aerials que têm vídeo baixado (só esses dá pra substituir).
+    /// Aerials whose video is downloaded (only those can be replaced).
     static func downloaded() -> [Aerial] {
         let fm = FileManager.default
         let names = manifestNames()
@@ -39,7 +39,7 @@ enum AerialStore {
             .sorted { $0.name < $1.name }
     }
 
-    /// Coloca `video` no lugar do aerial. Faz backup do original da Apple na primeira vez.
+    /// Puts `video` in place of the aerial. Backs up Apple's original the first time.
     static func install(_ video: URL, over aerial: Aerial) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: backup, withIntermediateDirectories: true)
@@ -50,7 +50,7 @@ enum AerialStore {
         restartWallpaperAgent()
     }
 
-    /// Volta o vídeo original da Apple.
+    /// Restores Apple's original video.
     static func restore(_ aerial: Aerial) throws {
         let original = backupURL(aerial.id)
         guard FileManager.default.fileExists(atPath: original.path) else { return }
@@ -74,8 +74,8 @@ enum AerialStore {
 
     private static func replace(_ target: URL, with source: URL, keepSource: Bool) throws {
         let fm = FileManager.default
-        // Copia pra uma pasta temporária no mesmo volume do destino e troca de uma vez só,
-        // assim o sistema nunca vê um arquivo pela metade.
+        // Stage the file on the same volume as the target and swap it in one go,
+        // so the system never sees a half-written file.
         let staging = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask,
                                  appropriateFor: target, create: true)
         let staged = staging.appendingPathComponent(target.lastPathComponent)

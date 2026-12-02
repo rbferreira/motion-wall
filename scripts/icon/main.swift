@@ -1,12 +1,12 @@
-// Desenha o ícone do app (1024×1024) e salva em PNG.
-// Uso: scripts/make-icon.sh (gera Resources/AppIcon.icns)
+// Draws the app icon (1024×1024) and saves it as a PNG.
+// Usage: scripts/make-icon.sh (generates Resources/AppIcon.icns)
 import AppKit
 import SwiftUI
 
 struct Icon: View {
     var body: some View {
         ZStack {
-            // Formato padrão de ícone do macOS: 824×824 dentro de 1024, cantos contínuos.
+            // Standard macOS icon shape: 824×824 inside 1024, continuous corners.
             RoundedRectangle(cornerRadius: 186, style: .continuous)
                 .fill(LinearGradient(colors: [Color(red: 0.20, green: 0.13, blue: 0.48),
                                               Color(red: 0.06, green: 0.05, blue: 0.17)],
@@ -25,7 +25,7 @@ struct Icon: View {
                 .frame(width: 640, height: 430)
                 .offset(y: -18)
 
-            // pezinho do monitor
+            // monitor stand
             VStack(spacing: 0) {
                 Rectangle().fill(LinearGradient(colors: [Color.white.opacity(0.55), Color.white.opacity(0.25)],
                                                 startPoint: .top, endPoint: .bottom))
@@ -38,7 +38,7 @@ struct Icon: View {
     }
 }
 
-/// A "tela de bloqueio": céu de pôr do sol estilo anime, sol, montanhas, relógio e traços de movimento.
+/// The "lock screen": anime-style sunset sky, sun, mountains, clock and motion streaks.
 struct Screen: View {
     var body: some View {
         ZStack {
@@ -49,7 +49,7 @@ struct Screen: View {
                 .init(color: Color(red: 1.00, green: 0.82, blue: 0.48), location: 1),
             ], startPoint: .top, endPoint: .bottom)
 
-            // sol
+            // sun
             Circle()
                 .fill(RadialGradient(colors: [Color(red: 1, green: 0.97, blue: 0.85), Color(red: 1, green: 0.78, blue: 0.45)],
                                      center: .center, startRadius: 0, endRadius: 120))
@@ -57,7 +57,7 @@ struct Screen: View {
                 .shadow(color: Color(red: 1, green: 0.7, blue: 0.5).opacity(0.9), radius: 50)
                 .offset(y: 90)
 
-            // estrelinhas
+            // stars
             ForEach(0..<14, id: \.self) { i in
                 let xs: [CGFloat] = [-270, -210, -150, -90, -30, 40, 110, 170, 240, 285, -240, 200, -120, 60]
                 let ys: [CGFloat] = [-170, -120, -185, -140, -195, -160, -190, -130, -175, -110, -80, -70, -95, -105]
@@ -66,13 +66,13 @@ struct Screen: View {
                     .offset(x: xs[i], y: ys[i])
             }
 
-            // montanhas
+            // mountains
             Mountains(points: [(0, 0.80), (0.16, 0.62), (0.30, 0.74), (0.46, 0.56), (0.62, 0.72), (0.78, 0.58), (1, 0.76)])
                 .fill(Color(red: 0.45, green: 0.19, blue: 0.47))
             Mountains(points: [(0, 0.88), (0.2, 0.76), (0.38, 0.86), (0.58, 0.74), (0.8, 0.86), (1, 0.80)])
                 .fill(Color(red: 0.16, green: 0.07, blue: 0.24))
 
-            // traços de movimento
+            // motion streaks
             VStack(alignment: .leading, spacing: 26) {
                 Capsule().frame(width: 230, height: 7).offset(x: -40)
                 Capsule().frame(width: 150, height: 7).offset(x: 60)
@@ -82,7 +82,7 @@ struct Screen: View {
                                             startPoint: .leading, endPoint: .trailing))
             .offset(x: 130, y: 52)
 
-            // relógio da tela de bloqueio
+            // lock screen clock
             VStack(spacing: 4) {
                 Image(systemName: "lock.fill").font(.system(size: 30, weight: .bold))
                 Text("9:41").font(.system(size: 108, weight: .bold, design: .rounded))
@@ -115,7 +115,7 @@ MainActor.assumeIsolated {
     let r = ImageRenderer(content: Icon())
     r.scale = 1
     r.isOpaque = false
-    guard let cg = r.cgImage else { fatalError("render falhou") }
+    guard let cg = r.cgImage else { fatalError("render failed") }
     let rep = NSBitmapImageRep(cgImage: cg)
     try! rep.representation(using: .png, properties: [:])!.write(to: out)
     print("ok", out.path)

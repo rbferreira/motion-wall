@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -12,11 +13,17 @@ final class AppModel: ObservableObject {
         case failed(String)
     }
 
-    /// Os três marcadores da barra de tempo.
-    enum Marker: String, CaseIterable {
-        case start = "Início"
-        case wallpaper = "Papel de parede"
-        case end = "Fim"
+    /// The three timeline markers.
+    enum Marker: CaseIterable {
+        case start, wallpaper, end
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .start: "Start"
+            case .wallpaper: "Wallpaper"
+            case .end: "End"
+            }
+        }
     }
 
     @Published var aerials: [Aerial] = []
@@ -29,24 +36,24 @@ final class AppModel: ObservableObject {
     @Published var phase: Phase = .idle
     @Published var loadError: String?
 
-    /// Marcador que está sendo editado; a área grande mostra o quadro dele.
+    /// Marker being edited; the stage shows its frame.
     @Published var focus: Marker = .wallpaper
     @Published var focusFrame: NSImage?
     @Published var wallpaperFrame: NSImage?
     @Published var filmstrip: NSImage?
 
-    /// Prévia em vídeo: só é gerada quando o usuário pede.
+    /// Video preview: only generated when the user asks for it.
     @Published var previewClip: URL?
-    @Published var previewProgress: Double?   // != nil enquanto gera
+    @Published var previewProgress: Double?   // non-nil while rendering
 
-    /// Link colado pra baixar (YouTube etc.)
+    /// Pasted link to download (YouTube etc.)
     @Published var link = ""
-    @Published var downloadProgress: Double?   // != nil enquanto baixa
+    @Published var downloadProgress: Double?   // non-nil while downloading
     @Published var downloadError: String?
     let downloaderAvailable = YouTubeDownloader.isAvailable
     private var downloadTask: Task<Void, Never>?
 
-    // Estado da tela (fica aqui porque @State precisa do Xcode completo pra compilar)
+    // View state lives here because @State needs the full Xcode toolchain (SwiftUI macros) to compile
     @Published var importing = false
     @Published var dropTargeted = false
 
@@ -77,7 +84,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Vídeo
+    // MARK: Video
 
     func choose(_ url: URL) {
         loadTask?.cancel()
@@ -107,7 +114,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Baixar por link
+    // MARK: Download from link
 
     func downloadLink() {
         let link = link
@@ -137,7 +144,7 @@ final class AppModel: ObservableObject {
         downloadProgress = nil
     }
 
-    // MARK: Marcadores
+    // MARK: Markers
 
     func time(of m: Marker) -> Double {
         switch m {
@@ -147,7 +154,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    /// Move um marcador respeitando início ≤ wallpaper ≤ fim e o tamanho do trecho.
+    /// Moves a marker keeping start ≤ wallpaper ≤ end and the clip length within bounds.
     func set(_ m: Marker, _ t: Double) {
         guard let info else { return }
         var p = plan
@@ -167,7 +174,7 @@ final class AppModel: ObservableObject {
         plan = p
     }
 
-    /// Anda um quadro pra frente/trás.
+    /// Moves one frame forward/backward.
     func step(_ m: Marker, _ delta: Int) {
         guard let info else { return }
         set(m, time(of: m) + Double(delta) * info.frameDuration)
@@ -180,7 +187,7 @@ final class AppModel: ObservableObject {
     }
 
     private func planChanged() {
-        // trecho mudou: a prévia em vídeo ficou velha
+        // the clip changed, so the video preview is stale
         cancelPreview()
         refreshFocusFrame()
         refreshWallpaperFrame()
@@ -213,7 +220,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: Prévia em vídeo
+    // MARK: Video preview
 
     func renderPreview() {
         guard let url = video, let info else { return }
@@ -254,7 +261,7 @@ final class AppModel: ObservableObject {
         previewClip = url
     }
 
-    // MARK: Aplicar / restaurar
+    // MARK: Apply / restore
 
     func apply() {
         guard let url = video, let info, let target else { return }

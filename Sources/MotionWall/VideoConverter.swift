@@ -1,12 +1,12 @@
 import AppKit
 import Foundation
 
-/// O que o ffprobe descobriu sobre o vídeo escolhido.
+/// What ffprobe found out about the chosen video.
 struct VideoInfo: Equatable {
     let duration: Double
     let width: Int
     let height: Int
-    /// Taxa de quadros como o ffmpeg escreve (ex.: "24000/1001").
+    /// Frame rate as ffmpeg writes it (e.g. "24000/1001").
     let frameRate: String
 
     var fps: Double {
@@ -15,46 +15,46 @@ struct VideoInfo: Equatable {
         return parts.count == 2 && parts[1] > 0 ? n / parts[1] : n
     }
     var frameDuration: Double { 1 / fps }
-    /// Último instante em que dá pra pegar um quadro.
+    /// Last instant a frame can be grabbed from.
     var lastFrameTime: Double { max(duration - frameDuration, 0) }
 }
 
-/// O que o usuário escolhe na barra de tempo. Tempos são do vídeo original.
+/// What the user picks on the timeline. Times are in the source video.
 ///
-/// Como o macOS usa o vídeo (visto nos logs do WallpaperAerialsExtension):
-/// - o papel de parede parado é o **quadro do tempo zero** do vídeo;
-/// - na tela de bloqueio o vídeo toca a partir do 0 e repete sozinho quando acaba;
-/// - ao desbloquear, ele desacelera e assenta de volta no quadro parado.
+/// How macOS uses the video (as seen in the WallpaperAerialsExtension logs):
+/// - the still desktop wallpaper is the video's **frame at time zero**;
+/// - on the lock screen the video plays from 0 and loops on its own when it ends;
+/// - on unlock it slows down and settles back on the still frame.
 ///
-/// Por isso o vídeo gerado começa (e termina, pro loop não pular) no quadro escolhido:
+/// So the generated video starts (and ends, so the loop doesn't jump) on the chosen frame:
 ///
-///     [papel de parede → fim]  +  fade  +  [início → papel de parede]
+///     [wallpaper → end]  +  fade  +  [start → wallpaper]
 struct ConversionPlan: Equatable {
     var start: Double = 0
     var wallpaper: Double = 0
     var end: Double = 30
 
-    /// Mesmo formato dos aerials da Apple: HEVC Main10 3840x2160 a 240 fps.
+    /// Same format as Apple's aerials: HEVC Main10 3840x2160 at 240 fps.
     static let width = 3840
     static let height = 2160
     static let crossfade: Double = 1
     static let minRange: Double = 1
-    /// Os aerials da Apple têm 5 min. Mais que isso só ocupa espaço.
+    /// Apple's aerials are 5 min long. Anything longer just wastes space.
     static let maxLength: Double = 300
 
-    /// Sugestão: os primeiros 30 s (ou o clipe todo), papel de parede no meio.
+    /// Suggestion: the first 30 s (or the whole clip), wallpaper frame in the middle.
     static func suggested(for info: VideoInfo) -> ConversionPlan {
         let end = min(info.lastFrameTime, 30)
         return ConversionPlan(start: 0, wallpaper: end / 2, end: end)
     }
 }
 
-/// Os pedaços concretos que o ffmpeg vai montar.
+/// The concrete pieces ffmpeg will stitch together.
 struct Timeline: Equatable {
-    let w: Double   // quadro do papel de parede
-    let a: Double   // duração de [w → fim], incluindo o quadro do fim
-    let s: Double   // início
-    let b: Double   // duração de [início → w], incluindo o quadro w
+    let w: Double   // wallpaper frame
+    let a: Double   // length of [w → end], including the end frame
+    let s: Double   // start
+    let b: Double   // length of [start → w], including frame w
     let fade: Double
 
     init(info: VideoInfo, plan: ConversionPlan) {
@@ -63,7 +63,7 @@ struct Timeline: Equatable {
         s = plan.start
         a = plan.end + f - plan.wallpaper
         b = plan.wallpaper + f - plan.start
-        // fade na emenda fim → início, se os dois lados tiverem tamanho pra isso
+        // crossfade at the end → start seam, if both sides are long enough
         let c = ConversionPlan.crossfade
         fade = a >= 2 * c && b >= 2 * c ? c : 0
     }
@@ -78,9 +78,9 @@ enum ConverterError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .ffmpegMissing: "ffmpeg não encontrado. Instale com: brew install ffmpeg"
-        case .probeFailed(let msg): "Não consegui ler esse vídeo.\n\(msg)"
-        case .ffmpegFailed(let msg): "A conversão falhou.\n\(msg)"
+        case .ffmpegMissing: String(localized: "ffmpeg not found. In Terminal: brew install ffmpeg")
+        case .probeFailed(let msg): String(localized: "Couldn't read this video.\n\(msg)")
+        case .ffmpegFailed(let msg): String(localized: "Conversion failed.\n\(msg)")
         }
     }
 }
@@ -111,13 +111,13 @@ enum VideoConverter {
         return VideoInfo(duration: d, width: w, height: h, frameRate: rate == "0/0" ? "24/1" : rate)
     }
 
-    /// Filtro que preenche a tela toda em 16:9 (corta as sobras, sem barra preta).
+    /// Filter that fills the whole 16:9 screen (crops the excess, no black bars).
     static func fillFilter(width: Int, height: Int) -> String {
         "scale=\(width):\(height):force_original_aspect_ratio=increase,crop=\(width):\(height),setsar=1"
     }
 
-    /// Um quadro já cortado do jeito que vai ficar. É exatamente o quadro que o
-    /// vídeo final usa pra esse tempo (mesmo `-ss`).
+    /// A frame cropped the way it will look. It is exactly the frame the final
+    /// video uses for this time (same `-ss`).
     static func frame(_ url: URL, at time: Double, width: Int = 960, height: Int = 540) async -> NSImage? {
         guard let ffmpeg = tool("ffmpeg") else { return nil }
         let out = tempURL("frame", "jpg")
@@ -131,7 +131,7 @@ enum VideoConverter {
         return NSImage(contentsOf: out)
     }
 
-    /// Faixa de miniaturas pra barra de tempo (`count` quadros lado a lado).
+    /// Filmstrip for the timeline (`count` frames side by side).
     static func filmstrip(_ url: URL, info: VideoInfo, count: Int = 14) async -> NSImage? {
         guard let ffmpeg = tool("ffmpeg"), count > 0 else { return nil }
         let out = tempURL("strip", "jpg")
@@ -150,11 +150,11 @@ enum VideoConverter {
         return NSImage(contentsOf: out)
     }
 
-    /// Converte pro formato dos aerials. `progress` recebe de 0 a 1.
+    /// Converts to the aerial format. `progress` goes from 0 to 1.
     ///
-    /// 1. ffmpeg monta o trecho (começa e termina no papel de parede)
-    /// 2. ffmpeg ajusta pra 3840×2160
-    /// 3. VideoToolbox regrava a 240 fps com camadas temporais (ver TemporalEncoder)
+    /// 1. ffmpeg stitches the clip (starts and ends on the wallpaper frame)
+    /// 2. ffmpeg scales it to 3840×2160
+    /// 3. VideoToolbox re-encodes at 240 fps with temporal layers (see TemporalEncoder)
     static func convert(_ input: URL, info: VideoInfo, plan: ConversionPlan,
                         progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         guard let ffmpeg = tool("ffmpeg") else { throw ConverterError.ffmpegMissing }
@@ -163,8 +163,8 @@ enum VideoConverter {
         let period = try await makePeriod(ffmpeg, input, info: info, tl: tl) { progress($0 * 0.05) }
         defer { try? FileManager.default.removeItem(at: period) }
 
-        // 4K, só quadros únicos (mpdecimate tira os repetidos, comuns em anime) e a
-        // pontuação de mudança de cena de cada um, pra não interpolar através de cortes.
+        // 4K, unique frames only (mpdecimate drops duplicates, common in anime) plus each
+        // frame's scene-change score, so we never interpolate across a cut.
         let scaled = tempURL("scaled", "mov")
         let scenes = tempURL("scenes", "txt")
         defer {
@@ -192,7 +192,7 @@ enum VideoConverter {
         return out
     }
 
-    /// Mesma montagem do resultado final, mas em 960×540 pra sair rápido.
+    /// Same assembly as the final result, but at 960×540 so it renders fast.
     static func previewClip(_ input: URL, info: VideoInfo, plan: ConversionPlan,
                             progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         guard let ffmpeg = tool("ffmpeg") else { throw ConverterError.ffmpegMissing }
@@ -214,9 +214,9 @@ enum VideoConverter {
         return out
     }
 
-    // MARK: - Montagem
+    // MARK: - Assembly
 
-    /// Lê a saída do filtro `metadata=print` e devolve os instantes onde começa uma cena nova.
+    /// Parses the `metadata=print` filter output and returns the times where a new scene starts.
     static func sceneCuts(_ file: URL, threshold: Double = 0.3) -> [Double] {
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return [] }
         var cuts: [Double] = []
@@ -232,7 +232,7 @@ enum VideoConverter {
         return cuts
     }
 
-    /// Monta [w → fim] + emenda + [início → w] na resolução original, quase sem perda.
+    /// Builds [w → end] + seam + [start → w] at source resolution, nearly lossless.
     private static func makePeriod(_ ffmpeg: URL, _ input: URL, info: VideoInfo, tl: Timeline,
                                    progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let out = tempURL("period", "mov")
@@ -258,7 +258,7 @@ enum VideoConverter {
     private static func ffmpegStep(_ ffmpeg: URL, _ args: [String], total: Double,
                                    progress: @escaping @Sendable (Double) -> Void) async throws {
         let r = try await run(ffmpeg, ["-hide_banner", "-y", "-nostats", "-progress", "pipe:1"] + args) { line in
-            // ffmpeg -progress manda linhas tipo "out_time_us=12345678"
+            // ffmpeg -progress emits lines like "out_time_us=12345678"
             if line.hasPrefix("out_time_us="), let us = Double(line.dropFirst(12)), total > 0 {
                 progress(min(max(us / 1_000_000 / total, 0), 1))
             }
@@ -274,11 +274,11 @@ enum VideoConverter {
 
     private static func fmt(_ x: Double) -> String { String(format: "%.4f", x) }
 
-    // MARK: - Rodar processos
+    // MARK: - Running processes
 
     struct Result { let status: Int32; let stdout: String; let stderr: String }
 
-    /// Roda o processo. Se a Task for cancelada, o processo é encerrado.
+    /// Runs the process. If the Task is cancelled, the process is terminated.
     static func run(_ exe: URL, _ args: [String],
                     onLine: (@Sendable (String) -> Void)? = nil) async throws -> Result {
         let p = Process()
@@ -294,7 +294,7 @@ enum VideoConverter {
         try await withCheckedThrowingContinuation { cont in
             p.executableURL = exe
             p.arguments = args
-            // App aberto pelo Finder não tem o Homebrew no PATH; o yt-dlp precisa dele (deno, ffmpeg).
+            // Apps launched from Finder don't have Homebrew on PATH; yt-dlp needs it (deno, ffmpeg).
             var env = ProcessInfo.processInfo.environment
             env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
             p.environment = env
@@ -318,7 +318,7 @@ enum VideoConverter {
             p.terminationHandler = { proc in
                 outPipe.fileHandleForReading.readabilityHandler = nil
                 errPipe.fileHandleForReading.readabilityHandler = nil
-                // pega o que sobrou nos pipes
+                // drain whatever is left in the pipes
                 if let s = String(data: outPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) { collector.appendOut(s) }
                 if let s = String(data: errPipe.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) { collector.appendErr(s) }
                 let (o, e) = collector.snapshot()

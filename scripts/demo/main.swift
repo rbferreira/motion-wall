@@ -1,5 +1,5 @@
-// Gera um vídeo de demonstração (pôr do sol animado, 12 s, 1080p) sem direitos autorais.
-// Uso: scripts/demo-video.sh [saida.mp4]
+// Renders the frames of a royalty-free demo video (animated sunset, 12 s, 1080p).
+// Usage: scripts/demo-video.sh [out.mp4]
 import AppKit
 import SwiftUI
 

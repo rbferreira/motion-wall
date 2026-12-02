@@ -5,7 +5,7 @@ struct MotionWallApp: App {
     @StateObject private var model = AppModel()
 
     init() {
-        // Necessário quando roda direto pelo `swift run`, fora de um .app.
+        // Needed when running straight from `swift run`, outside an .app bundle.
         NSApplication.shared.setActivationPolicy(.regular)
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
     }
@@ -15,7 +15,7 @@ struct MotionWallApp: App {
             ContentView()
                 .environmentObject(model)
                 .onAppear { NSApp.activate(ignoringOtherApps: true) }
-                // apaga a prévia temporária ao sair
+                // delete the temporary preview on quit
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                     model.cancelPreview()
                 }

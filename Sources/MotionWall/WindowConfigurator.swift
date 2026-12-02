@@ -1,9 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// Deixa a barra de título no estilo "unificado" (52 pt, como Finder/Safari): os botões
-/// vermelho/amarelo/verde ficam centralizados verticalmente e o nosso cabeçalho cabe
-/// com folga na mesma faixa. A toolbar é vazia; o conteúdo é desenhado pelo SwiftUI.
+/// Switches the title bar to the "unified" style (52 pt, like Finder/Safari): the traffic
+/// lights are vertically centered and our header fits comfortably in the same band.
+/// The toolbar is empty; the content is drawn by SwiftUI.
 struct WindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { ConfigView() }
     func updateNSView(_ nsView: NSView, context: Context) {}

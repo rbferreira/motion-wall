@@ -1,6 +1,9 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// User-facing strings are written in English (the development language) and translated
+// in Resources/Localization/<lang>.lproj/Localizable.strings.
+
 struct ContentView: View {
     @EnvironmentObject var model: AppModel
 
@@ -14,7 +17,7 @@ struct ContentView: View {
                 VStack(spacing: 14) {
                     if !model.ffmpegAvailable {
                         Notice(icon: "exclamationmark.triangle.fill", color: .orange,
-                               text: "ffmpeg não encontrado. No Terminal: brew install ffmpeg")
+                               text: String(localized: "ffmpeg not found. In Terminal: brew install ffmpeg"))
                     }
                     Stage()
                         .aspectRatio(16/9, contentMode: .fit)
@@ -36,7 +39,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 580, minHeight: 540)
         .background(Theme.background)
-        .ignoresSafeArea(.container, edges: .top)   // conteúdo sobe até a altura dos botões da janela
+        .ignoresSafeArea(.container, edges: .top)   // content extends up to the traffic lights
         .background(WindowConfigurator())
         .foregroundStyle(.white)
         .preferredColorScheme(.dark)
@@ -47,9 +50,9 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Cabeçalho
+// MARK: - Header
 
-/// Fica na altura dos botões da janela: nome do app, campo de link e abrir arquivo.
+/// Sits on the same row as the traffic lights: app name, link field and open button.
 private struct Header: View {
     @EnvironmentObject var model: AppModel
 
@@ -57,23 +60,23 @@ private struct Header: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 20, height: 20)
-                Text("Motion Wall").font(.system(size: 13, weight: .semibold))
+                Text(verbatim: "Motion Wall").font(.system(size: 13, weight: .semibold))
             }
             Spacer(minLength: 12)
             LinkField().frame(maxWidth: 340)
             Button { model.importing = true } label: {
-                Label("Abrir…", systemImage: "folder")
+                Label("Open…", systemImage: "folder")
             }
             .buttonStyle(GlassButtonStyle(height: 28))
         }
-        .padding(.leading, 100)    // espaço dos botões vermelho/amarelo/verde (barra unificada)
+        .padding(.leading, 100)    // room for the traffic lights (unified title bar)
         .padding(.trailing, 14)
-        .frame(height: 52)         // mesma faixa da barra de título unificada (ver WindowConfigurator)
+        .frame(height: 52)         // same height as the unified title bar (see WindowConfigurator)
         .padding(.bottom, 4)
     }
 }
 
-/// Campo em cápsula pra colar link do YouTube; vira barra de progresso enquanto baixa.
+/// Capsule field to paste a YouTube link; turns into a progress bar while downloading.
 private struct LinkField: View {
     @EnvironmentObject var model: AppModel
 
@@ -82,18 +85,18 @@ private struct LinkField: View {
             Image(systemName: "link").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.secondaryText)
             if let p = model.downloadProgress {
                 ProgressView(value: p).progressViewStyle(.linear).tint(Theme.accent)
-                Text(p > 0 ? "\(Int(p * 100))%" : "…").font(.system(size: 11).monospacedDigit())
+                Text(verbatim: p > 0 ? "\(Int(p * 100))%" : "…").font(.system(size: 11).monospacedDigit())
                     .foregroundStyle(Theme.secondaryText).frame(width: 30, alignment: .trailing)
                 Button { model.cancelDownload() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain).font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.secondaryText)
-                    .help("Cancelar download")
+                    .help("Cancel download")
             } else {
-                TextField("", text: $model.link, prompt: Text("Cole um link do YouTube").foregroundStyle(Theme.tertiaryText))
+                TextField("", text: $model.link, prompt: Text("Paste a YouTube link").foregroundStyle(Theme.tertiaryText))
                     .textFieldStyle(.plain)
                     .font(.system(size: 12.5))
                     .onSubmit { model.downloadLink() }
                 if !model.link.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Button("Baixar") { model.downloadLink() }
+                    Button("Download") { model.downloadLink() }
                         .buttonStyle(.plain)
                         .font(.system(size: 11.5, weight: .semibold))
                         .padding(.horizontal, 9).frame(height: 20)
@@ -106,12 +109,13 @@ private struct LinkField: View {
         .frame(height: 28)
         .background(Theme.field, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.08)))
-        .help(model.downloaderAvailable ? "Baixa a melhor qualidade disponível, só o vídeo, em ~/Downloads"
-                                        : "Precisa do yt-dlp: brew install yt-dlp")
+        .help(model.downloaderAvailable
+              ? Text("Downloads the best available quality, video only, to ~/Downloads")
+              : Text("Requires yt-dlp: brew install yt-dlp"))
     }
 }
 
-// MARK: - Área do vídeo
+// MARK: - Stage
 
 private struct Stage: View {
     @EnvironmentObject var model: AppModel
@@ -146,10 +150,10 @@ private struct Stage: View {
     private var fileChip: some View {
         Chip {
             Image(systemName: "film").foregroundStyle(Theme.secondaryText)
-            Text(model.video?.deletingPathExtension().lastPathComponent ?? "")
+            Text(verbatim: model.video?.deletingPathExtension().lastPathComponent ?? "")
                 .lineLimit(1).truncationMode(.middle).frame(maxWidth: 170, alignment: .leading)
             if let i = model.info {
-                Text("\(i.height >= 2160 ? "4K" : "\(i.height)p") · \(Int(i.fps.rounded())) fps")
+                Text(verbatim: "\(i.height >= 2160 ? "4K" : "\(i.height)p") · \(Int(i.fps.rounded())) fps")
                     .foregroundStyle(Theme.secondaryText).fixedSize()
             }
         }
@@ -158,12 +162,12 @@ private struct Stage: View {
     @ViewBuilder private var topRight: some View {
         if model.previewClip != nil {
             Button { model.cancelPreview() } label: { Image(systemName: "xmark") }
-                .buttonStyle(OverlayButtonStyle()).help("Fechar prévia")
+                .buttonStyle(OverlayButtonStyle()).help("Close preview")
         } else if model.info != nil {
             Chip {
                 Circle().fill(model.focus == .wallpaper ? Theme.wallpaper : Theme.trim).frame(width: 7, height: 7)
-                Text(model.focus.rawValue)
-                Text(formatPreciseTime(model.time(of: model.focus))).monospacedDigit().foregroundStyle(Theme.secondaryText)
+                Text(model.focus.title)
+                Text(verbatim: formatPreciseTime(model.time(of: model.focus))).monospacedDigit().foregroundStyle(Theme.secondaryText)
             }
         }
     }
@@ -172,20 +176,20 @@ private struct Stage: View {
         if model.previewClip != nil {
             Chip {
                 Image(systemName: "repeat").foregroundStyle(Theme.secondaryText)
-                Text("Prévia em loop, como na tela de bloqueio")
+                Text("Looping preview, just like on the lock screen")
             }
         } else if let p = model.previewProgress {
             HStack(spacing: 10) {
                 ProgressView(value: p).progressViewStyle(.linear).tint(.white).frame(width: 140)
-                Text("Gerando prévia… \(Int(p * 100))%").font(.system(size: 12, weight: .medium).monospacedDigit())
-                Button("Cancelar") { model.cancelPreview() }
+                Text("Generating preview… \(Int(p * 100))%").font(.system(size: 12, weight: .medium).monospacedDigit())
+                Button("Cancel") { model.cancelPreview() }
                     .buttonStyle(.plain).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.secondaryText)
             }
             .padding(.horizontal, 16).frame(height: 36)
             .background(Color.black.opacity(0.65), in: Capsule())
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.15)))
         } else {
-            Button { model.renderPreview() } label: { Label("Ver prévia", systemImage: "play.fill") }
+            Button { model.renderPreview() } label: { Label("Preview", systemImage: "play.fill") }
                 .buttonStyle(OverlayButtonStyle())
         }
     }
@@ -206,30 +210,30 @@ private struct EmptyDrop: View {
                         .frame(width: 64, height: 64)
                     Image(systemName: "play.rectangle.on.rectangle.fill").font(.system(size: 26))
                 }
-                Text("Arraste um vídeo aqui").font(.system(size: 17, weight: .semibold))
-                Text("ou cole um link do YouTube lá em cima")
+                Text("Drop a video here").font(.system(size: 17, weight: .semibold))
+                Text("or paste a YouTube link above")
                     .font(.system(size: 12.5)).foregroundStyle(Theme.secondaryText)
-                Button("Escolher arquivo…") { model.importing = true }
+                Button("Choose File…") { model.importing = true }
                     .buttonStyle(GlassButtonStyle()).padding(.top, 4)
             }
         }
     }
 }
 
-/// Tela vazia: três passos curtos.
+/// Empty state: three short steps.
 private struct HowItWorks: View {
     var body: some View {
         HStack(spacing: 10) {
-            step(1, "film", "Escolha um vídeo", "Arraste, abra um arquivo ou cole um link do YouTube.")
-            step(2, "slider.horizontal.below.rectangle", "Marque o trecho", "E o quadro que fica parado no desktop.")
-            step(3, "lock.display", "Aplique", "Bloqueie a tela (⌃⌘Q) e veja se mexendo.")
+            step(1, "film", "Pick a video", "Drag one in, open a file or paste a YouTube link.")
+            step(2, "slider.horizontal.below.rectangle", "Mark the clip", "And the frame that stays still on the desktop.")
+            step(3, "lock.display", "Apply", "Lock the screen (⌃⌘Q) and watch it move.")
         }
     }
 
-    private func step(_ n: Int, _ icon: String, _ title: String, _ text: String) -> some View {
+    private func step(_ n: Int, _ icon: String, _ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("\(n)").font(.system(size: 11, weight: .bold))
+                Text(verbatim: "\(n)").font(.system(size: 11, weight: .bold))
                     .frame(width: 20, height: 20)
                     .background(LinearGradient(colors: [Theme.accent, Theme.accent2],
                                                startPoint: .topLeading, endPoint: .bottomTrailing), in: Circle())
@@ -246,7 +250,7 @@ private struct HowItWorks: View {
     }
 }
 
-// MARK: - Barra de tempo
+// MARK: - Timeline
 
 private struct TimelineCard: View {
     @EnvironmentObject var model: AppModel
@@ -256,21 +260,21 @@ private struct TimelineCard: View {
         let tl = model.timeline!
         VStack(alignment: .leading, spacing: 12) {
             TimelineBar(info: info)
-            // com espaço: três tempos + duração; janela estreita: só os três tempos
+            // wide window: three markers + duration; narrow window: just the markers
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 8) {
                     markers
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 3) {
-                        Text(formatTime(tl.duration)).font(.system(size: 17, weight: .semibold).monospacedDigit())
-                        Text("4K · 240 fps").font(.system(size: 10.5)).foregroundStyle(Theme.secondaryText)
+                        Text(verbatim: formatTime(tl.duration)).font(.system(size: 17, weight: .semibold).monospacedDigit())
+                        Text(verbatim: "4K · 240 fps").font(.system(size: 10.5)).foregroundStyle(Theme.secondaryText)
                     }
                     .fixedSize()
-                    .help("Duração do vídeo final. Na tela de bloqueio ele toca em loop.")
+                    .help("Length of the final video. It loops on the lock screen.")
                 }
                 HStack(spacing: 8) { markers }
             }
-            Text("Arraste as bordas amarelas pra escolher o trecho e o marcador branco pro quadro que fica no desktop. O vídeo começa e termina nele.")
+            Text("Drag the yellow edges to pick the clip and the white marker to pick the frame that stays on the desktop. The video starts and ends on that frame.")
                 .font(.system(size: 11)).foregroundStyle(Theme.tertiaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -288,17 +292,17 @@ extension TimelineCard {
     }
 }
 
-/// Faixa de miniaturas com o recorte amarelo (início/fim) e o marcador branco do papel de parede.
+/// Filmstrip with the yellow trim (start/end) and the white wallpaper marker.
 private struct TimelineBar: View {
     @EnvironmentObject var model: AppModel
     let info: VideoInfo
     private let stripHeight: CGFloat = 52
-    private let knob: CGFloat = 18      // bolinha do marcador, em cima da faixa
+    private let knob: CGFloat = 18      // marker knob, above the strip
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
-            let inset: CGFloat = 8          // pras alças não saírem pra fora
+            let inset: CGFloat = 8          // keeps the handles inside the view
             let usable = w - inset * 2
             let x = { (t: Double) in inset + CGFloat(t / max(info.duration, 0.001)) * usable }
             let t = { (px: CGFloat) in Double(min(max(px - inset, 0), usable) / max(usable, 1)) * info.duration }
@@ -320,19 +324,19 @@ private struct TimelineBar: View {
                 .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("bar"))
                     .onChanged { v in model.set(model.focus, t(v.location.x)) })
 
-                // fora do trecho fica escuro
+                // dim what's outside the clip
                 Color.black.opacity(0.62).frame(width: max(s - inset, 0), height: stripHeight)
                     .offset(x: inset, y: top).allowsHitTesting(false)
                 Color.black.opacity(0.62).frame(width: max(inset + usable - e, 0), height: stripHeight)
                     .offset(x: e, y: top).allowsHitTesting(false)
 
-                // recorte amarelo
+                // yellow trim
                 TrimFrame(width: max(e - s, 2), height: stripHeight)
                     .offset(x: s, y: top).allowsHitTesting(false)
                 handle(.start, at: s, top: top, t: t)
                 handle(.end, at: e, top: top, t: t)
 
-                // papel de parede
+                // wallpaper frame
                 wallpaperPin(at: p, top: top, t: t)
             }
             .coordinateSpace(name: "bar")
@@ -354,7 +358,7 @@ private struct TimelineBar: View {
         .position(x: m == .start ? px - w / 2 + 2 : px + w / 2 - 2, y: top + stripHeight / 2)
         .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("bar"))
             .onChanged { v in model.set(m, t(v.location.x)) })
-        .help(m.rawValue)
+        .help(m.title)
     }
 
     private func wallpaperPin(at px: CGFloat, top: CGFloat, t: @escaping (CGFloat) -> Double) -> some View {
@@ -375,11 +379,11 @@ private struct TimelineBar: View {
         .position(x: px, y: top - knob / 2 + (stripHeight + knob / 2) / 2)
         .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("bar"))
             .onChanged { v in model.set(.wallpaper, t(v.location.x)) })
-        .help("Papel de parede: o quadro que fica parado no desktop")
+        .help("Wallpaper: the frame that stays still on the desktop")
     }
 }
 
-/// Moldura amarela de recorte.
+/// Yellow trim frame.
 private struct TrimFrame: View {
     let width: CGFloat
     let height: CGFloat
@@ -390,7 +394,7 @@ private struct TrimFrame: View {
     }
 }
 
-/// Tempo exato de um marcador, com ajuste quadro a quadro.
+/// Exact time of a marker, with frame-by-frame nudging.
 private struct MarkerChip: View {
     @EnvironmentObject var model: AppModel
     let marker: AppModel.Marker
@@ -405,18 +409,18 @@ private struct MarkerChip: View {
                 } else {
                     Circle().fill(color).frame(width: 6, height: 6)
                 }
-                Text(marker.rawValue).font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.secondaryText)
+                Text(marker.title).font(.system(size: 10.5, weight: .medium)).foregroundStyle(Theme.secondaryText)
                     .lineLimit(1).fixedSize()
             }
             HStack(spacing: 6) {
-                Text(formatPreciseTime(model.time(of: marker)))
+                Text(verbatim: formatPreciseTime(model.time(of: marker)))
                     .font(.system(size: 14, weight: .semibold).monospacedDigit())
                     .lineLimit(1).fixedSize()
                 Spacer(minLength: 2)
                 Button { model.step(marker, -1) } label: { Image(systemName: "chevron.left") }
-                    .buttonStyle(IconButtonStyle()).help("Quadro anterior")
+                    .buttonStyle(IconButtonStyle()).help("Previous frame")
                 Button { model.step(marker, 1) } label: { Image(systemName: "chevron.right") }
-                    .buttonStyle(IconButtonStyle()).help("Próximo quadro")
+                    .buttonStyle(IconButtonStyle()).help("Next frame")
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 8)
@@ -429,7 +433,7 @@ private struct MarkerChip: View {
     }
 }
 
-// MARK: - Rodapé
+// MARK: - Footer
 
 private struct Footer: View {
     @EnvironmentObject var model: AppModel
@@ -450,16 +454,16 @@ private struct Footer: View {
         switch model.phase {
         case .converting(let p):
             VStack(alignment: .trailing, spacing: 4) {
-                Text("Convertendo… \(Int(p * 100))%").font(.system(size: 12, weight: .medium).monospacedDigit())
+                Text("Converting… \(Int(p * 100))%").font(.system(size: 12, weight: .medium).monospacedDigit())
                 ProgressView(value: p).progressViewStyle(.linear).tint(Theme.accent).frame(width: 200)
             }
         case .installing:
-            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Instalando…").font(.system(size: 12)) }
+            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Installing…").font(.system(size: 12)) }
         case .done:
             HStack(spacing: 10) {
-                Label("Aplicado", systemImage: "checkmark.circle.fill")
+                Label("Applied", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.success)
-                Button { LockScreen.lockNow() } label: { Label("Bloquear tela pra ver", systemImage: "lock.fill") }
+                Button { LockScreen.lockNow() } label: { Label("Lock Screen to See It", systemImage: "lock.fill") }
                     .buttonStyle(PrimaryButtonStyle())
             }
         default:
@@ -469,31 +473,31 @@ private struct Footer: View {
                         .font(.system(size: 11.5)).foregroundStyle(Theme.danger)
                         .lineLimit(2).frame(maxWidth: 220, alignment: .trailing).help(msg)
                 } else if case .restored = model.phase {
-                    Label("Original restaurado", systemImage: "arrow.uturn.backward.circle.fill")
+                    Label("Original restored", systemImage: "arrow.uturn.backward.circle.fill")
                         .font(.system(size: 12)).foregroundStyle(Theme.secondaryText)
                 }
                 if model.target?.isReplaced == true {
-                    Button { model.restore() } label: { Text("Restaurar original").lineLimit(1).fixedSize() }
+                    Button { model.restore() } label: { Text("Restore Original").lineLimit(1).fixedSize() }
                         .buttonStyle(GlassButtonStyle(height: 34))
-                        .help("Volta o vídeo original da Apple")
+                        .help("Puts Apple's original video back")
                 }
                 Button { model.apply() } label: {
-                    // texto completo se couber; senão, só "Aplicar"
+                    // full label when it fits, otherwise just "Apply"
                     ViewThatFits(in: .horizontal) {
-                        Label("Aplicar na tela de bloqueio", systemImage: "lock.display").fixedSize()
-                        Label("Aplicar", systemImage: "lock.display").fixedSize()
+                        Label("Apply to Lock Screen", systemImage: "lock.display").fixedSize()
+                        Label("Apply", systemImage: "lock.display").fixedSize()
                     }
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .help("Converte e coloca o vídeo na tela de bloqueio")
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(model.info == nil || model.target == nil || !model.ffmpegAvailable)
+                .help("Converts the video and puts it on the lock screen")
+                .keyboardShortcut(.defaultAction)
+                .disabled(model.info == nil || model.target == nil || !model.ffmpegAvailable)
             }
         }
     }
 }
 
-/// Qual papel de parede da Apple vai ser substituído.
+/// Which Apple wallpaper gets replaced.
 private struct TargetView: View {
     @EnvironmentObject var model: AppModel
 
@@ -502,19 +506,21 @@ private struct TargetView: View {
             HStack(spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Nenhum papel de parede animado baixado").font(.system(size: 12, weight: .medium))
-                    Text("Ajustes › Papel de Parede › escolha um animado").font(.system(size: 10.5))
+                    Text("No animated wallpaper downloaded").font(.system(size: 12, weight: .medium))
+                    Text("System Settings › Wallpaper › pick an animated one").font(.system(size: 10.5))
                         .foregroundStyle(Theme.secondaryText)
                 }
                 Button { model.reloadAerials() } label: { Image(systemName: "arrow.clockwise") }
-                    .buttonStyle(IconButtonStyle()).help("Atualizar")
+                    .buttonStyle(IconButtonStyle()).help("Refresh")
             }
         } else if model.aerials.count == 1, let a = model.target {
             row(a, menu: false)
         } else if let a = model.target {
             Menu {
                 ForEach(model.aerials) { item in
-                    Button(item.name + (item.isReplaced ? " (com o seu vídeo)" : "")) { model.target = item }
+                    Button { model.target = item } label: {
+                        if item.isReplaced { Text("\(item.name) (with your video)") } else { Text(verbatim: item.name) }
+                    }
                 }
             } label: { row(a, menu: true) }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
@@ -534,11 +540,11 @@ private struct TargetView: View {
             .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(Color.white.opacity(0.12)))
             VStack(alignment: .leading, spacing: 1) {
-                Text("Substitui").font(.system(size: 10.5)).foregroundStyle(Theme.secondaryText)
+                Text("Replaces").font(.system(size: 10.5)).foregroundStyle(Theme.secondaryText)
                 HStack(spacing: 5) {
-                    Text(a.name).font(.system(size: 12.5, weight: .semibold))
+                    Text(verbatim: a.name).font(.system(size: 12.5, weight: .semibold))
                     if a.isReplaced {
-                        Text("SEU VÍDEO").font(.system(size: 8.5, weight: .bold))
+                        Text("YOUR VIDEO").font(.system(size: 8.5, weight: .bold))
                             .padding(.horizontal, 5).frame(height: 14)
                             .background(Theme.accent.opacity(0.35), in: Capsule())
                     }
@@ -548,11 +554,11 @@ private struct TargetView: View {
                 }
             }
         }
-        .help("Papel de parede animado da Apple que vai tocar o seu vídeo. Deixe ele selecionado em Ajustes › Papel de Parede.")
+        .help("The Apple animated wallpaper that will play your video. Keep it selected in System Settings › Wallpaper.")
     }
 }
 
-// MARK: - Pedacinhos
+// MARK: - Bits
 
 private struct Notice: View {
     let icon: String
@@ -561,7 +567,7 @@ private struct Notice: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon).foregroundStyle(color)
-            Text(text).font(.system(size: 12)).textSelection(.enabled)
+            Text(verbatim: text).font(.system(size: 12)).textSelection(.enabled)
             Spacer(minLength: 0)
         }
         .padding(10)

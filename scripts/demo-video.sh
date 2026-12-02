@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Gera um vídeo de demonstração (pôr do sol animado, 12 s, 1080p) pra testar o app.
-# Uso: scripts/demo-video.sh [saida.mp4]
+# Generates a royalty-free demo video (animated sunset, 12 s, 1080p) to try the app with.
+# Usage: scripts/demo-video.sh [out.mp4]
 set -euo pipefail
 cd "${0:A:h}/.."
 out=${1:-"Aurora Sunset.mp4"}

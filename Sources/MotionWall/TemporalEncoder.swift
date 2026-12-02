@@ -1,41 +1,41 @@
 import AVFoundation
 import VideoToolbox
 
-/// Grava o vídeo final no mesmo formato dos aerials da Apple: HEVC Main10, 240 fps,
-/// com camadas temporais (quadros TSA). O ffmpeg não sabe gerar isso.
+/// Writes the final video in the same format as Apple's aerials: HEVC Main10, 240 fps,
+/// with temporal sub-layers (TSA frames). ffmpeg can't produce this.
 ///
-/// Por que importa: ao desbloquear, o macOS desacelera o vídeo até parar
-/// (`VideoRamp`, "RAMP-DOWN switch from level 1 to level 2…"), decodificando mais
-/// camadas temporais conforme desacelera. Sem elas a leitura falha
-/// (`VideoSampleReadingErrors` Code=4) e o papel de parede fica preto.
+/// Why it matters: on unlock, macOS slows the video down to a stop (`VideoRamp`,
+/// "RAMP-DOWN switch from level 1 to level 2…"), decoding more temporal layers as it
+/// slows. Without them reading fails (`VideoSampleReadingErrors` Code=4) and the
+/// wallpaper goes black.
 ///
-/// Os 240 fps precisam ser quadros *diferentes*: se forem só repetidos, a
-/// câmera lenta da desaceleração sai em trancos. Por isso os quadros do meio
-/// são criados por interpolação de movimento (`VTFrameRateConversion`).
+/// The 240 fps must be *different* frames: if they are just repeated, the slow-motion
+/// ramp stutters. So the in-between frames are synthesized with motion interpolation
+/// (`VTFrameRateConversion`).
 enum TemporalEncoder {
     static let fps: Int32 = 240
-    /// Camada base a 15 fps → 240/15 = 16 = 2⁴ → 5 camadas, igual aos vídeos da Apple.
+    /// Base layer at 15 fps → 240/15 = 16 = 2⁴ → 5 layers, same as Apple's videos.
     static let baseLayerFPS: Double = 15
     static let bitrate = 30_000_000
-    /// Intervalo máximo entre dois quadros pra interpolar. Mais que isso é cena parada:
-    /// segura o quadro em vez de inventar movimento.
+    /// Maximum gap between two frames to interpolate across. Anything longer is a still
+    /// shot: hold the frame instead of inventing motion.
     static let maxInterpolationGap = 0.25
 
     enum Failure: LocalizedError {
         case noVideoTrack, session(OSStatus), reader(String), writer(String), interpolation(String)
         var errorDescription: String? {
             switch self {
-            case .noVideoTrack: "Vídeo intermediário sem trilha de vídeo."
-            case .session(let s): "VideoToolbox recusou o encoder (\(s))."
-            case .reader(let m): "Falha lendo o vídeo intermediário: \(m)"
-            case .writer(let m): "Falha gravando o vídeo final: \(m)"
-            case .interpolation(let m): "Falha na interpolação: \(m)"
+            case .noVideoTrack: String(localized: "The intermediate video has no video track.")
+            case .session(let s): String(localized: "VideoToolbox rejected the encoder (\(Int(s))).")
+            case .reader(let m): String(localized: "Failed to read the intermediate video: \(m)")
+            case .writer(let m): String(localized: "Failed to write the final video: \(m)")
+            case .interpolation(let m): String(localized: "Interpolation failed: \(m)")
             }
         }
     }
 
-    /// Lê `input` (quadros únicos, taxa variável), interpola até 240 fps e grava em `output`.
-    /// `cuts`: instantes (s) em que começa uma cena nova; ali não interpola.
+    /// Reads `input` (unique frames, variable rate), interpolates up to 240 fps and writes `output`.
+    /// `cuts`: times (s) where a new scene starts; no interpolation across them.
     static func encode(_ input: URL, to output: URL, duration: Double, cuts: [Double],
                        progress: @escaping @Sendable (Double) -> Void) async throws {
         let asset = AVURLAsset(url: input)
@@ -79,7 +79,7 @@ enum TemporalEncoder {
 
         let total = Int((duration * Double(fps)).rounded())
         let isCut = { (t: Double) in cuts.contains { abs($0 - t) < 0.002 } }
-        guard var a = nextFrame() else { throw Failure.reader(reader.error?.localizedDescription ?? "vídeo vazio") }
+        guard var a = nextFrame() else { throw Failure.reader(reader.error?.localizedDescription ?? "empty video") }
         var b = nextFrame()
         var tick = 0
         var previousPairEnd: Double? = nil
@@ -92,7 +92,7 @@ enum TemporalEncoder {
                 b = nextFrame()
                 continue
             }
-            // ticks que caem entre a e b
+            // output ticks that fall between a and b
             let endTick = b.map { min(total, Int((($0.time) * Double(fps)).rounded(.up))) } ?? total
             let ticks = Array(tick..<max(endTick, tick + 1))
 
@@ -152,12 +152,12 @@ enum TemporalEncoder {
         return session
     }
 
-    /// Cria quadros intermediários entre dois quadros reais (VTFrameRateConversion).
+    /// Synthesizes in-between frames from two real frames (VTFrameRateConversion).
     final class Interpolator {
         let pixelFormat: OSType
         private let processor = VTFrameProcessor()
         private var pool: CVPixelBufferPool?
-        /// O processador trabalha em lotes; mais que isso por chamada gasta memória à toa.
+        /// The processor works in batches; more than this per call just wastes memory.
         private let batch = 16
 
         init?(width: Int, height: Int) {
@@ -198,7 +198,7 @@ enum TemporalEncoder {
                     guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &px) == kCVReturnSuccess, let px,
                           let f = VTFrameProcessorFrame(buffer: px, presentationTimeStamp: CMTime(
                               seconds: a.time + Double(p) * (b.time - a.time), preferredTimescale: 240_000))
-                    else { throw Failure.interpolation("sem buffer de saída") }
+                    else { throw Failure.interpolation("no output buffer") }
                     return f
                 }
                 guard let src = VTFrameProcessorFrame(buffer: a.buffer, presentationTimeStamp: CMTime(seconds: a.time, preferredTimescale: 240_000)),
@@ -208,7 +208,7 @@ enum TemporalEncoder {
                           interpolationPhase: chunk.map(\.1),
                           submissionMode: first ? mode : .sequentialReferencesUnchanged,
                           destinationFrames: dests)
-                else { throw Failure.interpolation("parâmetros inválidos") }
+                else { throw Failure.interpolation("invalid parameters") }
                 first = false
                 try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
                     processor.process(parameters: params) { _, error in
@@ -224,7 +224,7 @@ enum TemporalEncoder {
         func end() { processor.endSession() }
     }
 
-    /// Recebe os quadros comprimidos (em outra thread) e grava no .mov.
+    /// Receives compressed frames (on another thread) and writes them to the .mov.
     private final class Sink: @unchecked Sendable {
         private let lock = NSLock()
         private var pending: [CMSampleBuffer] = []
@@ -261,7 +261,7 @@ enum TemporalEncoder {
             let i = AVAssetWriterInput(mediaType: .video, outputSettings: nil,
                                        sourceFormatHint: CMSampleBufferGetFormatDescription(first))
             i.expectsMediaDataInRealTime = false
-            i.mediaTimeScale = 240_000   // igual aos da Apple
+            i.mediaTimeScale = 240_000   // same as Apple's
             w.add(i)
             w.shouldOptimizeForNetworkUse = true
             guard w.startWriting() else { throw Failure.writer(w.error?.localizedDescription ?? "start") }
@@ -271,7 +271,7 @@ enum TemporalEncoder {
         }
 
         func finish(at end: CMTime) async throws {
-            guard let writer, let input else { throw Failure.writer("nenhum quadro gravado") }
+            guard let writer, let input else { throw Failure.writer("no frames written") }
             input.markAsFinished()
             writer.endSession(atSourceTime: end)
             await writer.finishWriting()

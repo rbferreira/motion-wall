@@ -1,7 +1,7 @@
 import AVKit
 import SwiftUI
 
-/// Toca a prévia em loop, sem som, igual vai rodar na tela de bloqueio.
+/// Plays the preview muted and looping, just like it will run on the lock screen.
 struct PreviewPlayer: NSViewRepresentable {
     let url: URL
 
@@ -14,7 +14,7 @@ struct PreviewPlayer: NSViewRepresentable {
 
     func makeNSView(context: Context) -> AVPlayerView {
         let view = AVPlayerView()
-        view.controlsStyle = .floating      // aparece ao passar o mouse, dá pra pausar e arrastar
+        view.controlsStyle = .floating      // shows on hover; lets you pause and scrub
         view.videoGravity = .resizeAspectFill
         view.showsFullScreenToggleButton = true
         load(url, into: view, context.coordinator)

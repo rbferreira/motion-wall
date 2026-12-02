@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Cores e estilos do app. Visual escuro, no estilo dos editores de vídeo da Apple.
+/// App colors and styles. Dark look, in the style of Apple's video editors.
 enum Theme {
     static let background = Color(red: 0.086, green: 0.086, blue: 0.098)
     static let footer = Color(red: 0.067, green: 0.067, blue: 0.075)
     static let panel = Color.white.opacity(0.045)
     static let panelBorder = Color.white.opacity(0.08)
     static let field = Color.white.opacity(0.07)
-    static let trim = Color(red: 1.0, green: 0.80, blue: 0.0)        // amarelo do recorte (como no Fotos)
+    static let trim = Color(red: 1.0, green: 0.80, blue: 0.0)        // trim yellow (like in Photos)
     static let wallpaper = Color.white
     static let accent = Color(red: 0.36, green: 0.42, blue: 1.0)
     static let accent2 = Color(red: 0.62, green: 0.36, blue: 1.0)
@@ -17,7 +17,7 @@ enum Theme {
     static let tertiaryText = Color.white.opacity(0.35)
 }
 
-/// Botão principal: gradiente, texto branco. Fica legível mesmo com a janela inativa.
+/// Primary button: gradient, white text. Stays readable even when the window is inactive.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
@@ -34,7 +34,7 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Botão secundário: vidro translúcido.
+/// Secondary button: translucent glass.
 struct GlassButtonStyle: ButtonStyle {
     var height: CGFloat = 30
     @Environment(\.isEnabled) private var enabled
@@ -50,7 +50,7 @@ struct GlassButtonStyle: ButtonStyle {
     }
 }
 
-/// Botão em cápsula escura por cima do vídeo (legível em qualquer imagem).
+/// Dark capsule button over the video (readable on any image).
 struct OverlayButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -64,7 +64,7 @@ struct OverlayButtonStyle: ButtonStyle {
     }
 }
 
-/// Botãozinho quadrado de ícone (setas de quadro a quadro etc.).
+/// Small square icon button (frame-by-frame arrows etc.).
 struct IconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -77,7 +77,7 @@ struct IconButtonStyle: ButtonStyle {
     }
 }
 
-/// Etiqueta escura por cima do vídeo.
+/// Dark label over the video.
 struct Chip<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {

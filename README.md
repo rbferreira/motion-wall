@@ -1,151 +1,150 @@
 <div align="center">
 
-<img src="docs/icon.png" width="128" alt="Ícone do Motion Wall">
+**English** · [Português](README.pt-BR.md) · [Español](README.es.md)
+
+<img src="docs/icon.png" width="128" alt="Motion Wall icon">
 
 # Motion Wall
 
-**Qualquer vídeo como papel de parede animado na tela de bloqueio do macOS.**
+**Any video as an animated wallpaper on the macOS lock screen.**
 
-Uma cena de anime, um clipe, um vídeo seu: ele toca na tela de bloqueio, desacelera
-suavemente quando você desbloqueia e vira o papel de parede do desktop.
+An anime scene, a music video, a clip of your own: it plays on the lock screen, slows down
+smoothly when you unlock, and becomes your desktop wallpaper.
 
 ![macOS 15.4+](https://img.shields.io/badge/macOS-15.4%2B-black?logo=apple)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-blue)
-![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
+![Languages](https://img.shields.io/badge/languages-EN%20%C2%B7%20ES%20%C2%B7%20PT--BR-purple)
+![MIT License](https://img.shields.io/badge/license-MIT-green)
 
-<img src="docs/screenshot.png" width="720" alt="Motion Wall com um vídeo aberto">
+<img src="docs/screenshot.png" width="720" alt="Motion Wall with a video open">
 
 </div>
 
 ---
 
-## ✨ O que ele faz
+## ✨ Features
 
-- 🎬 **Qualquer vídeo**: mp4, mov, mkv, webm…, em qualquer resolução ou duração. Ele recorta pra preencher a tela, sem barra preta.
-- 🔗 **Baixa direto do YouTube**: cole o link e pronto. Pega a melhor qualidade disponível (até 8K), só o vídeo.
-- ✂️ **Escolha o trecho** numa barra de tempo com miniaturas, ajustando quadro a quadro.
-- 🖼️ **Escolha o quadro do papel de parede**: o vídeo começa e termina nele, então o loop não pula.
-- 👀 **Prévia** do resultado em loop, do jeito que vai ficar na tela de bloqueio.
-- 🐢 **Desaceleração suave** ao desbloquear, igual aos papéis de parede da Apple: o app cria quadros intermediários por interpolação de movimento.
-- ↩️ **Restaurar original**: o vídeo da Apple fica guardado e volta com um clique.
+- 🎬 **Any video**: mp4, mov, mkv, webm…, any resolution or length. It's cropped to fill the screen, with no black bars.
+- 🔗 **Download straight from YouTube**: paste the link and you're done. It grabs the best available quality (up to 8K), video only.
+- ✂️ **Pick the clip** on a filmstrip timeline, down to the exact frame.
+- 🖼️ **Pick the wallpaper frame**: the video starts and ends on it, so the loop never jumps.
+- 👀 **Preview** the result looping, exactly as it will look on the lock screen.
+- 🐢 **Smooth slow-down** when you unlock, just like Apple's wallpapers: in-between frames are synthesized with motion interpolation.
+- ↩️ **Restore original**: Apple's video is backed up and comes back with one click.
+- 🌍 **English, Spanish and Brazilian Portuguese**, following your system language.
 
 <div align="center">
-<img src="docs/screenshot-empty.png" width="560" alt="Tela inicial do Motion Wall">
+<img src="docs/screenshot-empty.png" width="560" alt="Motion Wall start screen">
 </div>
 
-## 🚀 Instalação
+## 🚀 Install
 
-Precisa de **macOS 15.4 ou mais novo** (Apple Silicon recomendado), das
-[Command Line Tools](https://developer.apple.com/xcode/resources/) e do [Homebrew](https://brew.sh).
+Requires **macOS 15.4 or later** (Apple Silicon recommended), the
+[Command Line Tools](https://developer.apple.com/xcode/resources/) and [Homebrew](https://brew.sh).
 
 ```sh
 brew install ffmpeg yt-dlp
-xcode-select --install          # se ainda não tiver as Command Line Tools
+xcode-select --install          # if you don't have the Command Line Tools yet
 
 git clone https://github.com/rbferreira/motion-wall.git
 cd motion-wall
-./scripts/build-app.sh          # gera build/MotionWall.app
+./scripts/build-app.sh          # builds build/MotionWall.app
 open build/MotionWall.app
 ```
 
-Quer deixar na pasta Aplicativos? `cp -R build/MotionWall.app /Applications/`
+Want it in Applications? `cp -R build/MotionWall.app /Applications/`
 
-## 🎮 Como usar
+## 🎮 Usage
 
-1. Em **Ajustes › Papel de Parede**, escolha um dos papéis de parede animados da Apple (ex.: *Tahoe Day*) e espere baixar. É ele que vai tocar o seu vídeo.
-2. Abra o **Motion Wall**. Arraste um vídeo, clique em **Abrir…** ou cole um link do YouTube.
-3. Na barra de tempo, arraste as **bordas amarelas** pra escolher o trecho e o **marcador branco** pro quadro que fica no desktop. As setas ◀ ▶ andam quadro a quadro.
-4. Clique em **Ver prévia** se quiser conferir antes.
-5. Clique em **Aplicar na tela de bloqueio** e depois em **Bloquear tela pra ver** (ou ⌃⌘Q).
+1. In **System Settings › Wallpaper**, pick one of Apple's animated wallpapers (e.g. *Tahoe Day*) and wait for it to download. That's the one that will play your video.
+2. Open **Motion Wall**. Drop a video, click **Open…** or paste a YouTube link.
+3. On the timeline, drag the **yellow edges** to pick the clip and the **white marker** to pick the frame that stays on the desktop. The ◀ ▶ arrows step one frame at a time.
+4. Click **Preview** to check it first, if you like.
+5. Click **Apply to Lock Screen**, then **Lock Screen to See It** (or ⌃⌘Q).
 
-Pra desfazer: **Restaurar original**.
+To undo: **Restore Original**.
 
-## 🔬 Como funciona por dentro
+## 🔬 How it works
 
-Desde o Sonoma, os papéis de parede animados da Apple ("Aerials") são arquivos `.mov` em
-`~/Library/Application Support/com.apple.wallpaper/aerials/videos/<ID>.mov`. O Motion Wall
-converte o seu vídeo pro mesmo formato e coloca no lugar de um deles. O original vai pra
+Since Sonoma, Apple's animated wallpapers ("Aerials") are `.mov` files in
+`~/Library/Application Support/com.apple.wallpaper/aerials/videos/<ID>.mov`. Motion Wall
+converts your video to the same format and puts it in place of one of them. The original goes to
 `~/Library/Application Support/MotionWall/backup/`.
 
-O difícil é fazer o macOS aceitar o vídeo. Isto é o que os logs do `WallpaperAerialsExtension` mostram:
+The hard part is getting macOS to accept the video. This is what the `WallpaperAerialsExtension` logs show:
 
-| O que o macOS faz | Consequência |
+| What macOS does | What it means for us |
 |---|---|
-| O papel de parede parado é o **quadro do tempo zero** (`Generating image of video at time 'zero'`) | o vídeo gerado **começa** no quadro escolhido |
-| Na tela de bloqueio o vídeo toca e **repete sozinho** quando acaba | ele também **termina** nesse quadro, pro loop não pular |
-| Ao desbloquear ele **desacelera** decodificando mais camadas temporais (`RAMP-DOWN switch from level 1 to level 2…`) | o HEVC precisa de **camadas temporais** (quadros TSA), como na câmera lenta do iPhone |
-| Sem essas camadas a leitura falha (`VideoSampleReadingErrors Code=4`) | o papel de parede ficava **preto** ao desbloquear |
-| Na câmera lenta, quadros repetidos aparecem como **trancos** | os 240 fps precisam de quadros **diferentes**, criados por interpolação |
+| The still wallpaper is the **frame at time zero** (`Generating image of video at time 'zero'`) | the generated video **starts** on the chosen frame |
+| On the lock screen the video plays and **loops on its own** when it ends | it also **ends** on that frame, so the loop doesn't jump |
+| On unlock it **slows down** by decoding more temporal layers (`RAMP-DOWN switch from level 1 to level 2…`) | the HEVC stream needs **temporal sub-layers** (TSA frames), like iPhone slow-motion |
+| Without those layers reading fails (`VideoSampleReadingErrors Code=4`) | the wallpaper went **black** on unlock |
+| In slow motion, repeated frames show up as **stutter** | the 240 fps must be **different** frames, synthesized by interpolation |
 
-Por isso a conversão tem três etapas:
+So the conversion has three steps:
 
 ```
-seu vídeo ──► ffmpeg ──► ffmpeg ──────────────► VideoToolbox ──────────────► .mov do aerial
-             monta o    4K 16:9, tira quadros   interpola até 240 fps       HEVC Main10, 240 fps,
-             trecho     repetidos, marca os     (VTFrameRateConversion)     5 camadas temporais
-                        cortes de cena          + encoder com camadas       (igual aos da Apple)
+your video ──► ffmpeg ──► ffmpeg ─────────────────► VideoToolbox ──────────────► aerial .mov
+              builds     4K 16:9, drops duplicate   interpolates to 240 fps     HEVC Main10, 240 fps,
+              the clip   frames, marks scene cuts   (VTFrameRateConversion)     5 temporal layers
+                                                    + layered HEVC encoder      (same as Apple's)
 ```
 
-1. **Trecho**: `[papel de parede → fim] + fade + [início → papel de parede]`, assim o vídeo começa e termina no mesmo quadro.
-2. **Ajuste**: 3840×2160 preenchendo a tela. O `mpdecimate` tira os quadros repetidos (comuns em anime) e a detecção de cena marca os cortes, onde o app não interpola.
-3. **Gravação** (`TemporalEncoder.swift`): o `VTFrameRateConversion` da Apple cria os quadros intermediários até 240 fps, e o `VTCompressionSession` grava em HEVC Main10 com camada base a 15 fps (240/15 = 2⁴ → 5 camadas temporais).
+1. **Clip**: `[wallpaper → end] + fade + [start → wallpaper]`, so the video starts and ends on the same frame.
+2. **Scale**: 3840×2160, filling the screen. `mpdecimate` drops duplicate frames (common in anime) and scene detection marks the cuts, where the app doesn't interpolate.
+3. **Encode** (`TemporalEncoder.swift`): Apple's `VTFrameRateConversion` synthesizes the in-between frames up to 240 fps, and `VTCompressionSession` writes HEVC Main10 with a 15 fps base layer (240/15 = 2⁴ → 5 temporal layers).
 
-## 🗂️ Estrutura
+## 🌍 Localization
+
+The app follows your system language: **English** (default), **Español** and **Português (Brasil)**.
+To use a different language just for Motion Wall: System Settings › General › Language & Region › Applications.
+
+Strings are written in English in the code and translated in
+`Resources/Localization/<lang>.lproj/Localizable.strings`. To add a language, copy `en.lproj`,
+translate the values and run `./scripts/check-localization.py`, which checks that every string
+in the code is translated and that the format specifiers match.
+
+## 🗂️ Project layout
 
 ```
 Sources/MotionWall/
-├── MotionWallApp.swift       app e janela
-├── ContentView.swift         interface
-├── Theme.swift               cores e estilos de botão
-├── WindowConfigurator.swift  barra de título unificada
-├── AppModel.swift            estado da tela
-├── VideoConverter.swift      ffmpeg: leitura, montagem do trecho, prévia, miniaturas
-├── TemporalEncoder.swift     VideoToolbox: interpolação + HEVC com camadas temporais
-├── AerialStore.swift         lê, troca e restaura os vídeos dos aerials
-├── YouTubeDownloader.swift   download via yt-dlp
-├── PreviewPlayer.swift       player da prévia em loop
-└── LockScreen.swift          botão "bloquear tela"
+├── MotionWallApp.swift       app and window
+├── ContentView.swift         UI
+├── Theme.swift               colors and button styles
+├── WindowConfigurator.swift  unified title bar
+├── AppModel.swift            UI state
+├── VideoConverter.swift      ffmpeg: probing, clip assembly, preview, filmstrip
+├── TemporalEncoder.swift     VideoToolbox: interpolation + layered HEVC
+├── AerialStore.swift         reads, swaps and restores the aerial videos
+├── YouTubeDownloader.swift   downloads via yt-dlp
+├── PreviewPlayer.swift       looping preview player
+└── LockScreen.swift          "lock screen" button
+Resources/
+├── AppIcon.icns
+└── Localization/             en, es, pt-BR
 scripts/
-├── build-app.sh              compila e monta o .app
-├── make-icon.sh              gera o ícone (desenhado em SwiftUI)
-├── snapshot.sh               renderiza a janela num PNG (pra revisar o visual)
-└── demo-video.sh             gera um vídeo de demonstração sem direitos autorais
+├── build-app.sh              builds the .app
+├── make-icon.sh              generates the icon (drawn in SwiftUI)
+├── snapshot.sh               renders the window to a PNG, in any language
+├── check-localization.py     checks the translations
+└── demo-video.sh             generates a royalty-free demo video
 ```
 
-## ⚠️ Limitações
+## ⚠️ Limitations
 
-- **A conversão é demorada**: cerca de 5 minutos pra 15 segundos de vídeo, por causa da interpolação em 4K a 240 fps.
-- **Ao desbloquear, o vídeo para onde a desaceleração terminou**, como acontece com os vídeos da Apple. O quadro escolhido volta quando o papel de parede recarrega (ao reiniciar, por exemplo).
-- **Só dá pra substituir um aerial que já foi baixado** em Ajustes › Papel de Parede, e ele precisa estar selecionado lá.
-- **Atualizações do macOS** podem baixar o vídeo original de novo. Se isso acontecer, é só aplicar outra vez.
-- **Vídeos HDR** não são convertidos. O download pelo app já prefere a versão normal (SDR).
+- **Conversion is slow**: about 5 minutes for 15 seconds of video, because of the 4K 240 fps interpolation.
+- **On unlock the video stops wherever the slow-down ends**, just like Apple's own videos. The chosen frame comes back when the wallpaper reloads (after a restart, for example).
+- **Only an aerial that's already downloaded** in System Settings › Wallpaper can be replaced, and it has to be selected there.
+- **macOS updates** may download the original video again. If that happens, just apply it again.
+- **HDR videos** aren't converted. The in-app download already prefers the SDR version.
 
-## ⚖️ Aviso
+## ⚖️ Disclaimer
 
-O Motion Wall não é oficial e não tem relação com a Apple. Ele altera arquivos de papel de parede
-na sua pasta `~/Library`, sempre guardando um backup do original. Baixar vídeos do YouTube pode
-violar os termos de uso do YouTube. Use com conteúdo que você tem direito de usar, para uso pessoal.
+Motion Wall is unofficial and not affiliated with Apple. It modifies wallpaper files in your
+`~/Library` folder, always keeping a backup of the original. Downloading YouTube videos may violate
+YouTube's Terms of Service. Use it with content you have the right to use, for personal use.
 
-## 📄 Licença
+## 📄 License
 
 [MIT](LICENSE) © 2026 Rafael Ferreira
-
----
-
-<details>
-<summary>🇺🇸 English</summary>
-
-**Motion Wall** turns any video into an animated macOS lock screen wallpaper. Drop a file
-or paste a YouTube link, pick the segment and the frame that stays on the desktop, and apply.
-
-It replaces the `.mov` of one of Apple's downloaded Aerial wallpapers with your video, re-encoded
-to match Apple's format: HEVC Main10, 240 fps, with **HEVC temporal sub-layers (TSA)**. macOS
-needs these layers for the slow-down ramp when you unlock; without them it fails with
-`VideoSampleReadingErrors Code=4` and the wallpaper goes black. Intermediate frames are
-synthesized with VideoToolbox's `VTFrameRateConversion`, so the slow-motion ramp stays smooth.
-
-Requires macOS 15.4+, Command Line Tools, `brew install ffmpeg yt-dlp`. Build with
-`./scripts/build-app.sh`. MIT licensed. Not affiliated with Apple.
-
-</details>
