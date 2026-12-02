@@ -17,5 +17,5 @@ ln -s /Applications "$stage/Applications"
 hdiutil create -quiet -volname "Motion Wall $VERSION" -srcfolder "$stage" -fs HFS+ -format UDZO \
   "$out/MotionWall-$VERSION.dmg"
 rm -rf "$stage"
-shasum -a 256 "$out/MotionWall-$VERSION.dmg" | tee "$out/MotionWall-$VERSION.dmg.sha256"
+(cd "$out" && shasum -a 256 "MotionWall-$VERSION.dmg" | tee "MotionWall-$VERSION.dmg.sha256")
 echo "OK: $PWD/$out/MotionWall-$VERSION.dmg"
